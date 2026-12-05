@@ -1,0 +1,1807 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#d8d0c5">
+  <meta name="description" content="送给学姐的生日拼贴贺卡：一本可以横向展开的数字风琴相册。">
+  <title>生日快乐哟，最好最好的学姐</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23f8f2e8'/%3E%3Cpath d='M32 12l4.2 15.8L52 32l-15.8 4.2L32 52l-4.2-15.8L12 32l15.8-4.2z' fill='%23ad3b49'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #fbf7ef;
+      --paper-warm: #f5eadd;
+      --paper-white: #fffdfa;
+      --ink: #2e2c28;
+      --ink-soft: #716962;
+      --berry: #ad3b49;
+      --berry-dark: #7d2633;
+      --pine: #29483f;
+      --pine-light: #4f6f65;
+      --gold: #d5aa54;
+      --blue: #447284;
+      --pink: #e9bdc5;
+      --line: rgba(65, 53, 44, 0.2);
+      --sheet-width: min(91vw, 40rem);
+      --sheet-height: calc(100svh - clamp(1.5rem, 6svh, 3.5rem));
+      --page-pad: clamp(1rem, 4.8vw, 2.25rem);
+      --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+      font-family: "Avenir Next", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      height: 100%;
+      background: #d8d0c5;
+    }
+
+    body {
+      min-width: 18rem;
+      min-height: 100%;
+      margin: 0;
+      overflow: hidden;
+      color: var(--ink);
+      background:
+        linear-gradient(125deg, #d5cbc0 0%, #e8e1d8 46%, #d1c6ba 100%);
+    }
+
+    body::before,
+    body::after {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      pointer-events: none;
+      content: "";
+    }
+
+    body::before {
+      opacity: 0.075;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+      mix-blend-mode: multiply;
+    }
+
+    body::after {
+      background: linear-gradient(90deg, rgba(49, 38, 31, 0.07), transparent 13%, transparent 87%, rgba(49, 38, 31, 0.07));
+    }
+
+    ::selection {
+      color: var(--paper-white);
+      background: var(--berry);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .album {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      width: 100vw;
+      height: 100vh;
+      height: 100svh;
+      overflow-x: auto;
+      overflow-y: hidden;
+      overscroll-behavior-x: contain;
+      scroll-behavior: smooth;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      touch-action: pan-x;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .album::-webkit-scrollbar {
+      display: none;
+    }
+
+    .album:focus-visible {
+      outline: 0.125rem solid rgba(173, 59, 73, 0.65);
+      outline-offset: -0.25rem;
+    }
+
+    .fold {
+      position: relative;
+      display: grid;
+      flex: 0 0 100vw;
+      place-items: center;
+      width: 100vw;
+      height: 100%;
+      padding-block: clamp(0.75rem, 3svh, 1.75rem);
+      scroll-snap-align: center;
+      scroll-snap-stop: always;
+    }
+
+    .sheet {
+      position: relative;
+      width: var(--sheet-width);
+      height: var(--sheet-height);
+      max-height: 52rem;
+      overflow: hidden;
+      isolation: isolate;
+      background-color: var(--paper);
+      border: 1px solid rgba(82, 63, 50, 0.13);
+      border-radius: 0.2rem;
+      box-shadow:
+        0 1.5rem 4rem rgba(54, 40, 32, 0.18),
+        0 0.2rem 0.7rem rgba(54, 40, 32, 0.08);
+    }
+
+    .sheet::before {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      content: "";
+      box-shadow:
+        inset 0.8rem 0 1.1rem -1rem rgba(55, 38, 29, 0.3),
+        inset -0.8rem 0 1.1rem -1rem rgba(55, 38, 29, 0.22);
+    }
+
+    .sheet::after {
+      position: absolute;
+      inset: 0;
+      z-index: 19;
+      pointer-events: none;
+      content: "";
+      opacity: 0.07;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 150 150' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='.55'/%3E%3C/svg%3E");
+      mix-blend-mode: multiply;
+    }
+
+    .js .sheet {
+      transform: scale(0.986);
+      transition:
+        transform 420ms var(--ease-out),
+        box-shadow 420ms var(--ease-out);
+    }
+
+    .js .fold.is-active .sheet {
+      transform: scale(1);
+    }
+
+    .cover-sheet {
+      display: flex;
+      flex-direction: column;
+      padding: var(--page-pad);
+      background:
+        linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0)),
+        var(--paper);
+    }
+
+    .page-index {
+      position: relative;
+      z-index: 12;
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-end;
+      min-height: 1.7rem;
+      padding: 0.24rem 0.58rem;
+      color: var(--ink-soft);
+      font-size: clamp(0.56rem, 2.2vw, 0.66rem);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.14em;
+      background: rgba(255, 253, 248, 0.78);
+      border: 1px solid rgba(68, 54, 44, 0.18);
+      box-shadow: 0 0.2rem 0.55rem rgba(64, 48, 37, 0.08);
+      transform: rotate(1.5deg);
+    }
+
+    .page-index--dark {
+      color: rgba(249, 242, 231, 0.76);
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(255, 255, 255, 0.17);
+      box-shadow: none;
+    }
+
+    .cover__collage {
+      position: relative;
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      padding-block: clamp(0.25rem, 1.4svh, 0.8rem);
+    }
+
+    .cutout-word {
+      position: relative;
+      z-index: 8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(0.1rem, 0.55vw, 0.2rem);
+    }
+
+    .cutout-word span {
+      display: grid;
+      place-items: center;
+      width: 1.42em;
+      height: 1.42em;
+      color: var(--ink);
+      font-family: "Arial Black", "Helvetica Neue", sans-serif;
+      font-size: 1em;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: 0;
+      background: var(--paper-white);
+      border: 1px solid rgba(62, 48, 39, 0.22);
+      box-shadow:
+        0 0.16rem 0 rgba(62, 48, 39, 0.13),
+        0 0.45rem 0.9rem rgba(62, 48, 39, 0.1);
+    }
+
+    .cutout-word span:nth-child(1) {
+      color: var(--paper-white);
+      background: var(--berry);
+      transform: rotate(-5deg) translateY(0.08em);
+    }
+
+    .cutout-word span:nth-child(2) {
+      transform: rotate(2.6deg) translateY(-0.06em);
+    }
+
+    .cutout-word span:nth-child(3) {
+      color: var(--paper-white);
+      background: var(--blue);
+      transform: rotate(-2.2deg) translateY(0.12em);
+    }
+
+    .cutout-word span:nth-child(4) {
+      background: var(--gold);
+      transform: rotate(3.8deg) translateY(-0.04em);
+    }
+
+    .cutout-word span:nth-child(5) {
+      color: var(--berry-dark);
+      background: var(--pink);
+      transform: rotate(-1.4deg) translateY(0.07em);
+    }
+
+    .cutout-word--happy {
+      font-size: clamp(1.72rem, 8.3vw, 3rem);
+      transform: rotate(-1.2deg);
+    }
+
+    .cutout-word--birthday {
+      font-size: clamp(1.02rem, 4.7vw, 1.62rem);
+      transform: rotate(1deg);
+    }
+
+    .cutout-word--birthday span:nth-child(6) {
+      color: var(--paper-white);
+      background: var(--pine);
+    }
+
+    .cutout-word--birthday span:nth-child(7) {
+      color: var(--paper-white);
+      background: var(--berry-dark);
+    }
+
+    .cutout-word--birthday span:nth-child(8) {
+      color: var(--ink);
+      background: var(--gold);
+    }
+
+    .cover__cake {
+      position: relative;
+      z-index: 4;
+      width: clamp(8.8rem, 41vw, 13.5rem);
+      margin-block: clamp(-0.1rem, -0.2svh, 0rem) clamp(0.4rem, 1.8svh, 0.9rem);
+      filter: drop-shadow(0 0.9rem 0.85rem rgba(78, 47, 42, 0.17));
+      transform: rotate(-2deg);
+    }
+
+    .cover__cake svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    .tape {
+      position: absolute;
+      z-index: 12;
+      display: block;
+      width: clamp(3.8rem, 17vw, 5.8rem);
+      height: clamp(1.05rem, 4.8vw, 1.5rem);
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(
+          135deg,
+          rgba(255, 255, 255, 0.28) 0 0.25rem,
+          rgba(255, 255, 255, 0) 0.25rem 0.55rem
+        ),
+        var(--tape-color, rgba(221, 185, 117, 0.72));
+      border-inline: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 0.12rem 0.3rem rgba(54, 40, 32, 0.1);
+      clip-path: polygon(1% 3%, 7% 0, 15% 5%, 22% 1%, 31% 4%, 40% 0, 51% 5%, 62% 1%, 73% 4%, 84% 0, 93% 5%, 99% 2%, 100% 92%, 93% 100%, 84% 95%, 73% 99%, 62% 96%, 51% 100%, 40% 95%, 31% 99%, 22% 96%, 14% 100%, 7% 95%, 0 99%);
+      opacity: 0.84;
+      mix-blend-mode: multiply;
+    }
+
+    .sticker {
+      position: absolute;
+      z-index: 10;
+      pointer-events: none;
+      filter: drop-shadow(0 0.24rem 0.24rem rgba(50, 36, 28, 0.14));
+    }
+
+    .sticker--cover-star {
+      top: 10%;
+      right: 5%;
+      width: clamp(2.5rem, 11vw, 4rem);
+      color: var(--gold);
+      transform: rotate(13deg);
+    }
+
+    .sticker--cover-blue {
+      bottom: 19%;
+      left: 4%;
+      width: clamp(1.8rem, 7.5vw, 2.8rem);
+      color: var(--blue);
+      transform: rotate(-18deg);
+    }
+
+    .sticker--cover-heart {
+      top: 21%;
+      left: 12%;
+      width: clamp(1.45rem, 6vw, 2.2rem);
+      color: var(--berry);
+      transform: rotate(-11deg);
+    }
+
+    .sticker--cover-mini {
+      right: 13%;
+      bottom: 13%;
+      width: clamp(1.1rem, 4.5vw, 1.65rem);
+      color: var(--pine);
+      transform: rotate(18deg);
+    }
+
+    .cover__greeting {
+      position: relative;
+      z-index: 11;
+      width: min(100%, 28rem);
+      margin: clamp(0.9rem, 3.4svh, 1.55rem) 0 0;
+      padding: clamp(0.62rem, 2.8vw, 0.88rem) clamp(0.7rem, 3.5vw, 1.1rem);
+      color: var(--ink);
+      font-family: "Avenir Next", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: clamp(0.78rem, 3.25vw, 0.98rem);
+      font-weight: 650;
+      line-height: 1.58;
+      letter-spacing: 0.015em;
+      text-align: center;
+      background: rgba(255, 253, 249, 0.96);
+      border: 1px solid rgba(71, 54, 42, 0.18);
+      box-shadow: 0 0.55rem 1.1rem rgba(60, 44, 34, 0.09);
+      clip-path: polygon(0 8%, 3% 0, 9% 6%, 16% 1%, 24% 5%, 33% 0, 43% 5%, 54% 1%, 65% 6%, 76% 0, 86% 5%, 94% 1%, 100% 7%, 99% 92%, 94% 100%, 86% 95%, 76% 99%, 65% 95%, 54% 100%, 43% 95%, 33% 99%, 24% 95%, 16% 100%, 8% 95%, 2% 99%, 0 93%);
+      transform: rotate(-1.2deg);
+    }
+
+    .cover__greeting-main {
+      display: block;
+    }
+
+    .cover__greeting-meta {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: center;
+      gap: 0.18em;
+      margin-top: 0.16rem;
+      line-height: 1.35;
+    }
+
+    .cover__kaomoji {
+      font-family: "Avenir Next", "Helvetica Neue", sans-serif;
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+
+    .date-collage {
+      position: relative;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(0.1rem, 0.5vw, 0.17rem);
+      margin-top: clamp(0.55rem, 2.2svh, 0.85rem);
+      transform: rotate(1.8deg);
+    }
+
+    .date-collage__tile {
+      display: grid;
+      width: 1.5rem;
+      height: 1.5rem;
+      place-items: center;
+      color: var(--ink);
+      font-family: "Arial Black", "Helvetica Neue", sans-serif;
+      font-size: clamp(0.68rem, 2.8vw, 0.84rem);
+      font-weight: 900;
+      line-height: 1;
+      background: var(--paper-white);
+      border: 1px solid rgba(60, 46, 37, 0.2);
+      box-shadow:
+        0 0.14rem 0 rgba(60, 46, 37, 0.12),
+        0 0.38rem 0.7rem rgba(60, 46, 37, 0.09);
+    }
+
+    .date-collage__tile:nth-child(1) {
+      color: var(--paper-white);
+      background: var(--blue);
+      transform: rotate(-3deg);
+    }
+
+    .date-collage__tile:nth-child(2) {
+      background: var(--gold);
+      transform: rotate(2.4deg);
+    }
+
+    .date-collage__tile:nth-child(4) {
+      color: var(--paper-white);
+      background: var(--berry);
+      transform: rotate(-2.2deg);
+    }
+
+    .date-collage__tile:nth-child(5) {
+      background: var(--pink);
+      transform: rotate(3.2deg);
+    }
+
+    .date-collage__dot {
+      width: 0.3rem;
+      height: 0.3rem;
+      margin-inline: 0.08rem;
+      background: var(--berry);
+      border-radius: 50%;
+      box-shadow: 0 0.1rem 0.2rem rgba(55, 38, 29, 0.14);
+    }
+
+    .cover__footer {
+      position: relative;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      min-height: 1.6rem;
+      padding-top: 0.6rem;
+    }
+
+    .cover__footer .page-index {
+      align-self: auto;
+    }
+
+    .memory-sheet {
+      display: flex;
+      flex-direction: column;
+      padding: var(--page-pad);
+      background:
+        linear-gradient(152deg, rgba(255, 255, 255, 0.3), transparent 38%),
+        var(--paper);
+    }
+
+    .memory-sheet--sage {
+      background:
+        linear-gradient(152deg, rgba(255, 255, 255, 0.3), transparent 38%),
+        #f2f3eb;
+    }
+
+    .page-meta {
+      position: relative;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-height: 2rem;
+      padding-bottom: clamp(0.55rem, 2svh, 0.85rem);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .page-meta__mark {
+      width: clamp(2.2rem, 9vw, 3.2rem);
+      height: 0.34rem;
+      background: var(--berry);
+      opacity: 0.78;
+      transform: rotate(-3deg);
+    }
+
+    .memory-sheet--sage .page-meta__mark {
+      background: var(--pine);
+    }
+
+    .finale-sheet .page-meta__mark {
+      background: var(--gold);
+    }
+
+    .memory__stage {
+      position: relative;
+      display: grid;
+      flex: 1;
+      min-height: 0;
+      place-items: center;
+      padding-block: clamp(0.9rem, 3svh, 1.5rem);
+    }
+
+    .photo-collage {
+      position: relative;
+      z-index: 5;
+      width: min(75vw, 22rem);
+      margin: 0;
+      transform: rotate(-2.2deg);
+    }
+
+    .memory-sheet--sage .photo-collage {
+      transform: rotate(2deg);
+    }
+
+    .photo-frame {
+      position: relative;
+      padding: clamp(0.38rem, 1.5vw, 0.58rem);
+      background: var(--paper-white);
+      border: 1px solid rgba(66, 51, 41, 0.16);
+      box-shadow:
+        0 1.1rem 2.3rem rgba(61, 44, 33, 0.15),
+        0 0.15rem 0.4rem rgba(61, 44, 33, 0.08);
+    }
+
+    .photo-frame::before {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      content: "";
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.52);
+    }
+
+    .photo-frame .tape {
+      top: -0.72rem;
+      left: 12%;
+      --tape-color: rgba(221, 180, 111, 0.76);
+      transform: rotate(-8deg);
+    }
+
+    .memory-sheet--sage .photo-frame .tape {
+      right: 9%;
+      left: auto;
+      --tape-color: rgba(185, 199, 185, 0.9);
+      transform: rotate(9deg);
+    }
+
+    .photo-frame__image {
+      display: block;
+      width: 100%;
+      overflow: hidden;
+      aspect-ratio: 4 / 5;
+      background: var(--paper-warm);
+    }
+
+    .photo-frame__image picture,
+    .photo-frame__image img {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .photo-frame__image img {
+      object-fit: cover;
+      object-position: center;
+    }
+
+    .caption-slot {
+      position: relative;
+      width: 92%;
+      min-height: clamp(3.2rem, 9svh, 4.4rem);
+      margin: clamp(0.8rem, 2.6svh, 1.2rem) auto 0;
+      padding: clamp(0.72rem, 3vw, 0.9rem) clamp(0.8rem, 3.8vw, 1.1rem);
+      background: rgba(255, 253, 248, 0.96);
+      border: 1px solid rgba(62, 47, 38, 0.17);
+      box-shadow: 0 0.45rem 0.95rem rgba(59, 44, 34, 0.08);
+      transform: rotate(1deg);
+    }
+
+    .caption-slot__text {
+      margin: 0;
+      color: var(--ink);
+      font-size: clamp(0.84rem, 3.5vw, 1.04rem);
+      font-weight: 550;
+      line-height: 1.65;
+      letter-spacing: 0.015em;
+      text-align: center;
+    }
+
+    .caption-slot__text:empty::before {
+      display: block;
+      width: 3rem;
+      height: 1px;
+      margin: 0.7rem auto;
+      content: "";
+      background: rgba(74, 58, 47, 0.2);
+    }
+
+    .sticker--memory-star {
+      top: 11%;
+      right: 3%;
+      width: clamp(2rem, 9vw, 3.3rem);
+      color: var(--berry);
+      transform: rotate(16deg);
+    }
+
+    .memory-sheet--sage .sticker--memory-star {
+      top: auto;
+      right: auto;
+      bottom: 13%;
+      left: 3%;
+      color: var(--gold);
+      transform: rotate(-18deg);
+    }
+
+    .sticker--memory-heart {
+      bottom: 16%;
+      left: 5%;
+      width: clamp(1.3rem, 5.8vw, 2rem);
+      color: var(--pine);
+      transform: rotate(-12deg);
+    }
+
+    .memory-sheet--sage .sticker--memory-heart {
+      top: 10%;
+      right: 5%;
+      bottom: auto;
+      left: auto;
+      color: var(--berry);
+      transform: rotate(14deg);
+    }
+
+    .paper-scrap {
+      position: absolute;
+      z-index: 1;
+      width: clamp(2.2rem, 10vw, 3.6rem);
+      height: clamp(1.2rem, 5vw, 1.7rem);
+      pointer-events: none;
+      background: var(--pink);
+      opacity: 0.52;
+      clip-path: polygon(4% 12%, 20% 0, 34% 8%, 51% 3%, 66% 9%, 82% 1%, 96% 9%, 100% 50%, 94% 91%, 78% 100%, 61% 93%, 45% 98%, 29% 91%, 13% 99%, 2% 87%, 0 51%);
+      transform: rotate(13deg);
+    }
+
+    .paper-scrap--one {
+      right: 9%;
+      bottom: 12%;
+      background: var(--gold);
+    }
+
+    .paper-scrap--two {
+      top: 13%;
+      left: 7%;
+      background: var(--blue);
+      opacity: 0.35;
+      transform: rotate(-17deg);
+    }
+
+    .memory-sheet--sage .paper-scrap--one {
+      right: auto;
+      bottom: 14%;
+      left: 8%;
+      background: var(--berry);
+      opacity: 0.28;
+    }
+
+    .memory-sheet--sage .paper-scrap--two {
+      top: 16%;
+      right: 9%;
+      left: auto;
+      background: var(--pink);
+    }
+
+    .cake-sheet {
+      color: #fbf4e9;
+      background: #243d47;
+      border-color: rgba(255, 255, 255, 0.12);
+      box-shadow:
+        0 1.5rem 4rem rgba(20, 34, 40, 0.31),
+        0 0.2rem 0.7rem rgba(20, 34, 40, 0.18);
+    }
+
+    .cake-sheet::before {
+      box-shadow:
+        inset 0.8rem 0 1.2rem -1rem rgba(3, 16, 20, 0.58),
+        inset -0.8rem 0 1.2rem -1rem rgba(3, 16, 20, 0.48);
+    }
+
+    .cake-sheet::after {
+      opacity: 0.06;
+      mix-blend-mode: soft-light;
+    }
+
+    .cake-content {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      padding: var(--page-pad);
+    }
+
+    .cake-collage {
+      position: relative;
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      padding-block: clamp(0.3rem, 1.6svh, 0.7rem);
+    }
+
+    .cake-candle {
+      position: relative;
+      z-index: 8;
+      width: 0.72rem;
+      height: 2.15rem;
+      margin-bottom: -0.08rem;
+    }
+
+    .cake-candle__stick {
+      position: absolute;
+      inset: auto 0 0;
+      height: 1.55rem;
+      background:
+        repeating-linear-gradient(
+          45deg,
+          #f6e5b8 0 0.24rem,
+          #b43c49 0.24rem 0.42rem
+        );
+      border-radius: 0.08rem;
+      box-shadow: 0 0.15rem 0.3rem rgba(5, 17, 13, 0.2);
+    }
+
+    .cake-candle__flame {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 0.55rem;
+      height: 0.82rem;
+      background: #f6d682;
+      border-radius: 55% 45% 55% 45% / 70% 65% 35% 30%;
+      box-shadow:
+        0 0 0.7rem rgba(255, 224, 149, 0.62),
+        0 0 0.2rem rgba(255, 245, 201, 0.8);
+      transform: translateX(-50%) rotate(5deg);
+    }
+
+    .cake-tier {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .cake-tier--one {
+      z-index: 8;
+    }
+
+    .cake-tier--one .cake-photo {
+      width: 45%;
+    }
+
+    .cake-tier--one .cake-photo__image {
+      aspect-ratio: 5 / 4;
+    }
+
+    .cake-photo--top img {
+      object-position: center 48%;
+    }
+
+    .cake-tier--two {
+      z-index: 7;
+      gap: clamp(0.24rem, 1.2vw, 0.48rem);
+      margin-top: clamp(-0.18rem, -0.8vw, 0rem);
+    }
+
+    .cake-tier--two .cake-photo {
+      flex: 0 0 46%;
+    }
+
+    .cake-tier--three {
+      z-index: 6;
+      gap: clamp(0.12rem, 0.7vw, 0.28rem);
+      margin-top: clamp(-0.16rem, -0.6vw, 0rem);
+    }
+
+    .cake-tier--three .cake-photo {
+      flex: 0 0 31%;
+    }
+
+    .cake-photo {
+      position: relative;
+      margin: 0;
+      padding: clamp(0.2rem, 0.9vw, 0.32rem) clamp(0.2rem, 0.9vw, 0.32rem) clamp(0.48rem, 2vw, 0.72rem);
+      background: #fffdf8;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      box-shadow:
+        0 0.72rem 1.45rem rgba(3, 16, 20, 0.26),
+        0 0.12rem 0.3rem rgba(3, 16, 20, 0.16);
+    }
+
+    .cake-tier--one .cake-photo {
+      transform: rotate(-3deg);
+    }
+
+    .cake-tier--two .cake-photo:first-child {
+      transform: rotate(2.8deg);
+    }
+
+    .cake-tier--two .cake-photo:last-child {
+      transform: rotate(-2.2deg);
+    }
+
+    .cake-tier--three .cake-photo:nth-child(1) {
+      transform: rotate(-3.2deg);
+    }
+
+    .cake-tier--three .cake-photo:nth-child(2) {
+      transform: rotate(1.5deg) translateY(0.14rem);
+    }
+
+    .cake-tier--three .cake-photo:nth-child(3) {
+      transform: rotate(3.1deg);
+    }
+
+    .cake-photo::before {
+      position: absolute;
+      z-index: 4;
+      top: -0.48rem;
+      left: 10%;
+      width: 2.8rem;
+      height: 0.82rem;
+      pointer-events: none;
+      content: "";
+      background:
+        repeating-linear-gradient(
+          135deg,
+          rgba(255, 255, 255, 0.3) 0 0.2rem,
+          rgba(255, 255, 255, 0) 0.2rem 0.44rem
+        ),
+        rgba(231, 181, 189, 0.78);
+      clip-path: polygon(2% 5%, 17% 0, 31% 7%, 48% 1%, 66% 8%, 84% 0, 99% 6%, 100% 92%, 82% 100%, 64% 93%, 47% 99%, 29% 92%, 12% 99%, 0 91%);
+      transform: rotate(-7deg);
+    }
+
+    .cake-tier--two .cake-photo::before {
+      display: none;
+    }
+
+    .cake-tier--three .cake-photo::before {
+      left: 34%;
+      width: 2.2rem;
+      background:
+        repeating-linear-gradient(
+          135deg,
+          rgba(255, 255, 255, 0.32) 0 0.2rem,
+          rgba(255, 255, 255, 0) 0.2rem 0.44rem
+        ),
+        rgba(168, 197, 200, 0.82);
+      transform: rotate(6deg);
+    }
+
+    .cake-photo::after {
+      position: absolute;
+      right: 15%;
+      bottom: 0.12rem;
+      width: 0.54rem;
+      height: 0.38rem;
+      content: "";
+      background:
+        linear-gradient(
+          to bottom,
+          var(--pink) 0 33%,
+          var(--berry) 33% 66%,
+          var(--gold) 66% 100%
+        );
+      clip-path: polygon(8% 0, 50% 0, 50% 15%, 92% 15%, 92% 30%, 100% 30%, 100% 100%, 0 100%, 0 30%, 8% 30%);
+      opacity: 0.88;
+    }
+
+    .cake-tier--three .cake-photo::after {
+      right: 20%;
+      width: 0.4rem;
+      height: 0.28rem;
+    }
+
+    .cake-photo__image {
+      position: relative;
+      display: block;
+      width: 100%;
+      overflow: hidden;
+      aspect-ratio: 4 / 5;
+      background: var(--paper-warm);
+    }
+
+    .cake-photo__image picture,
+    .cake-photo__image img {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .cake-photo__image img {
+      object-fit: cover;
+      object-position: center;
+    }
+
+    .cake-pattern {
+      background-color: #e8ded1;
+    }
+
+    .cake-pattern--one {
+      background:
+        linear-gradient(90deg, rgba(68, 114, 132, 0.18) 50%, transparent 0) 0 0 / 1.1rem 1.1rem,
+        linear-gradient(rgba(68, 114, 132, 0.18) 50%, transparent 0) 0 0 / 1.1rem 1.1rem,
+        #dce8e8;
+    }
+
+    .cake-pattern--two {
+      background:
+        linear-gradient(90deg, rgba(173, 59, 73, 0.16) 50%, transparent 0) 0 0 / 0.95rem 0.95rem,
+        linear-gradient(rgba(173, 59, 73, 0.16) 50%, transparent 0) 0 0 / 0.95rem 0.95rem,
+        #f0d5d7;
+    }
+
+    .cake-pattern--three {
+      background:
+        repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.48) 0 0.45rem, transparent 0.45rem 0.9rem),
+        #d8b96f;
+    }
+
+    .cake-pattern--four {
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.38), transparent 58%),
+        #b7cfc5;
+    }
+
+    .cake-sticker {
+      position: absolute;
+      z-index: 9;
+      pointer-events: none;
+      filter: drop-shadow(0 0.22rem 0.24rem rgba(5, 16, 12, 0.2));
+    }
+
+    .cake-sticker--heart {
+      top: 7%;
+      right: 3%;
+      width: clamp(1.35rem, 5.8vw, 2rem);
+      color: var(--pink);
+      transform: rotate(13deg);
+    }
+
+    .cake-sticker--star {
+      bottom: 6%;
+      left: 2%;
+      width: clamp(1.8rem, 8vw, 2.8rem);
+      color: var(--gold);
+      transform: rotate(-14deg);
+    }
+
+    .cake-caption {
+      width: min(88%, 21rem);
+      min-height: auto;
+      margin: clamp(0.25rem, 1.4svh, 0.6rem) auto 0;
+      padding: clamp(0.62rem, 2.7vw, 0.82rem) clamp(0.72rem, 3.2vw, 0.95rem);
+      transform: rotate(-1deg);
+    }
+
+    .cake-caption .caption-slot__text {
+      font-size: clamp(0.7rem, 2.9vw, 0.86rem);
+      font-weight: 600;
+      line-height: 1.72;
+      letter-spacing: 0.015em;
+      text-align: left;
+    }
+
+    .cake-caption .caption-slot__text span {
+      display: block;
+      text-wrap: balance;
+    }
+
+    .cake-caption .caption-slot__text:empty::before {
+      margin-block: 0.6rem;
+    }
+
+    .finale-sheet {
+      color: #f9f1e5;
+      background: var(--pine);
+      border-color: rgba(255, 255, 255, 0.12);
+      box-shadow:
+        0 1.5rem 4rem rgba(29, 42, 37, 0.3),
+        0 0.2rem 0.7rem rgba(29, 42, 37, 0.17);
+    }
+
+    .finale-sheet::before {
+      box-shadow:
+        inset 0.8rem 0 1.2rem -1rem rgba(2, 15, 11, 0.55),
+        inset -0.8rem 0 1.2rem -1rem rgba(2, 15, 11, 0.45);
+    }
+
+    .finale-sheet::after {
+      opacity: 0.065;
+      mix-blend-mode: soft-light;
+    }
+
+    .snow-canvas {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: block;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .finale-content {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      padding: var(--page-pad);
+    }
+
+    .finale__collage {
+      position: relative;
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      padding-block: clamp(0.7rem, 2.8svh, 1.2rem);
+    }
+
+    .finale__collage .cutout-word {
+      color: var(--ink);
+    }
+
+    .finale__collage .cutout-word span {
+      box-shadow:
+        0 0.18rem 0 rgba(7, 20, 16, 0.26),
+        0 0.6rem 1.2rem rgba(5, 17, 13, 0.18);
+    }
+
+    .finale__collage .cutout-word--happy {
+      font-size: clamp(1.55rem, 7.2vw, 2.6rem);
+      transform: rotate(1.4deg);
+    }
+
+    .finale__collage .cutout-word--birthday {
+      font-size: clamp(0.94rem, 4.1vw, 1.42rem);
+      transform: rotate(-1.1deg);
+    }
+
+    .deer-card {
+      position: relative;
+      z-index: 7;
+      width: clamp(9.8rem, 46vw, 14rem);
+      margin: clamp(0.7rem, 2.4svh, 1.1rem) auto;
+      padding: 0;
+      background: transparent;
+      box-shadow: none;
+      transform: rotate(-2deg);
+    }
+
+    .deer-card picture,
+    .deer-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .deer-card img {
+      aspect-ratio: 960 / 920;
+      object-fit: cover;
+      filter:
+        saturate(0.94)
+        drop-shadow(0 0.72rem 0.58rem rgba(4, 17, 13, 0.23));
+    }
+
+    .deer-card__tape {
+      display: none;
+    }
+
+    .birthday-label {
+      position: relative;
+      z-index: 9;
+      display: inline-block;
+      margin-top: clamp(0.6rem, 2svh, 0.95rem);
+      padding: 0.34rem 0.8rem 0.38rem;
+      color: var(--ink);
+      font-size: clamp(0.72rem, 3vw, 0.86rem);
+      font-weight: 750;
+      line-height: 1.2;
+      letter-spacing: 0.08em;
+      background: var(--gold);
+      box-shadow: 0 0.35rem 0.8rem rgba(5, 17, 13, 0.14);
+      transform: rotate(-1.8deg);
+      clip-path: polygon(2% 8%, 18% 0, 34% 7%, 51% 2%, 68% 8%, 84% 0, 99% 7%, 100% 91%, 84% 100%, 67% 94%, 49% 100%, 31% 93%, 15% 99%, 1% 92%);
+    }
+
+    .finale__sticker {
+      position: absolute;
+      z-index: 8;
+      pointer-events: none;
+      filter: drop-shadow(0 0.25rem 0.25rem rgba(5, 16, 12, 0.17));
+    }
+
+    .finale__sticker--one {
+      top: 9%;
+      left: 5%;
+      width: clamp(1.6rem, 7vw, 2.5rem);
+      color: var(--pink);
+      transform: rotate(-13deg);
+    }
+
+    .finale__sticker--two {
+      top: 17%;
+      right: 4%;
+      width: clamp(2rem, 9vw, 3.3rem);
+      color: var(--gold);
+      transform: rotate(14deg);
+    }
+
+    .finale__sticker--three {
+      right: 10%;
+      bottom: 11%;
+      width: clamp(1.2rem, 5vw, 1.9rem);
+      color: #f7eee1;
+      transform: rotate(18deg);
+    }
+
+    .finale__footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 2rem;
+      padding-top: clamp(0.55rem, 2.2svh, 0.8rem);
+      border-top: 1px solid rgba(249, 241, 229, 0.18);
+    }
+
+    .finale__footer .date-collage {
+      justify-content: flex-start;
+      margin-top: 0;
+      transform: rotate(-1.4deg);
+    }
+
+    .finale__footer .date-collage__tile {
+      width: 1.08rem;
+      height: 1.08rem;
+      font-size: 0.56rem;
+      box-shadow:
+        0 0.12rem 0 rgba(5, 17, 13, 0.22),
+        0 0.28rem 0.52rem rgba(5, 17, 13, 0.13);
+    }
+
+    .finale__footer .date-collage__dot {
+      background: var(--gold);
+    }
+
+    @media (max-width: 22rem) {
+      :root {
+        --page-pad: 0.9rem;
+      }
+
+      .cover__cake {
+        width: 7.8rem;
+      }
+
+      .cover__greeting {
+        font-size: 0.72rem;
+      }
+
+      .cutout-word--happy {
+        font-size: 1.55rem;
+      }
+
+      .cutout-word--birthday {
+        font-size: 0.9rem;
+      }
+
+      .photo-collage {
+        width: 76vw;
+      }
+
+      .cake-caption .caption-slot__text {
+        font-size: 0.66rem;
+        line-height: 1.64;
+      }
+    }
+
+    @media (min-width: 56rem) and (min-height: 48rem) {
+      :root {
+        --sheet-width: min(42vw, 40rem);
+        --sheet-height: min(82svh, 52rem);
+      }
+
+      .fold {
+        padding-block: 2rem;
+      }
+
+      .cutout-word--happy {
+        font-size: clamp(2.8rem, 3.2vw, 3.4rem);
+      }
+
+      .cutout-word--birthday {
+        font-size: clamp(1.45rem, 1.9vw, 1.85rem);
+      }
+
+      .cover__cake {
+        width: 13.5rem;
+      }
+
+      .finale__collage .cutout-word--happy {
+        font-size: clamp(2.5rem, 3vw, 3rem);
+      }
+
+      .finale__collage .cutout-word--birthday {
+        font-size: clamp(1.3rem, 1.8vw, 1.62rem);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+
+      .album {
+        scroll-behavior: auto;
+      }
+
+      .js .sheet,
+      .js .fold.is-active .sheet {
+        transform: none;
+      }
+
+      .snow-canvas {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="album" id="album" tabindex="0" aria-label="数字风琴相册，可左右滑动翻阅">
+    <section class="fold cover" id="cover" aria-labelledby="cover-title">
+      <article class="sheet cover-sheet">
+        <div class="cover__collage">
+          <div class="cutout-word cutout-word--happy" aria-hidden="true">
+            <span>H</span><span>A</span><span>P</span><span>P</span><span>Y</span>
+          </div>
+
+          <svg class="sticker sticker--cover-star" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M32 3l8.4 19.2L62 24.7l-16 14.7 4.3 21.6L32 49.9 13.7 61 18 39.4 2 24.7l21.6-2.5L32 3Z" fill="currentColor" stroke="#fff8ed" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+          <svg class="sticker sticker--cover-blue" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M32 3l8.4 19.2L62 24.7l-16 14.7 4.3 21.6L32 49.9 13.7 61 18 39.4 2 24.7l21.6-2.5L32 3Z" fill="currentColor" stroke="#f8f2e8" stroke-width="1.3" stroke-linejoin="round"/>
+          </svg>
+          <svg class="sticker sticker--cover-heart" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M11 31h42v22H11z" fill="currentColor" stroke="#fff8ed" stroke-width="1.3"/>
+            <path d="M17 22h30v11H17z" fill="currentColor" stroke="#fff8ed" stroke-width="1.2"/>
+            <path d="M32 8v12" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+            <path d="M32 5c5 4 5 8 0 12-5-4-5-8 0-12Z" fill="#d5aa54"/>
+            <path d="M15 36h34v4H15z" fill="#fff8ed" opacity=".52"/>
+          </svg>
+          <svg class="sticker sticker--cover-mini" viewBox="0 0 40 40" aria-hidden="true">
+            <path d="M20 2l5 13 13 5-13 5-5 13-5-13-13-5 13-5 5-13Z" fill="currentColor"/>
+          </svg>
+
+          <div class="cover__cake">
+            <svg viewBox="0 0 300 300" role="img" aria-label="三层生日蛋糕拼贴">
+              <defs>
+                <pattern id="cake-gingham" width="26" height="26" patternUnits="userSpaceOnUse">
+                  <rect width="26" height="26" fill="#f1d0d4"/>
+                  <path d="M0 0h13v26H0zM0 0h26v13H0z" fill="#c57484" opacity=".28"/>
+                  <path d="M0 0h6v26H0zM0 0h26v6H0z" fill="#fffdf8" opacity=".48"/>
+                </pattern>
+                <pattern id="candle-stripes" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <rect width="12" height="12" fill="#fff4da"/>
+                  <rect width="5" height="12" fill="#b53c49"/>
+                </pattern>
+              </defs>
+              <path d="M41 211h218" stroke="#7c6658" stroke-width="3" stroke-linecap="round" opacity=".36"/>
+              <rect x="48" y="150" width="204" height="83" rx="17" fill="url(#cake-gingham)" stroke="#9d3341" stroke-width="4"/>
+              <path d="M51 166c11 17 23 17 35 0 12 17 25 17 37 0 12 17 25 17 37 0 12 17 25 17 37 0 12 17 25 17 35 0v26H51Z" fill="#fffaf1"/>
+              <rect x="76" y="103" width="148" height="62" rx="14" fill="#f3c9ce" stroke="#9d3341" stroke-width="3.5"/>
+              <path d="M79 118c9 14 19 14 28 0 9 14 19 14 28 0 9 14 19 14 28 0 9 14 19 14 28 0v23H79Z" fill="#fffaf1"/>
+              <rect x="104" y="67" width="92" height="47" rx="12" fill="#fff4e7" stroke="#9d3341" stroke-width="3.5"/>
+              <path d="M107 78c6 11 14 11 20 0 7 11 15 11 22 0 7 11 15 11 22 0 7 11 15 11 20 0v17h-84Z" fill="#edb8c1"/>
+              <rect x="145" y="29" width="10" height="42" rx="4" fill="url(#candle-stripes)" stroke="#7f4a3d" stroke-width="1.5"/>
+              <path d="M150 9c8 8 8 15 0 22-8-7-8-14 0-22Z" fill="#e5ad4f"/>
+              <path d="M150 15c4 5 3 9 0 13-3-4-4-8 0-13Z" fill="#fff1bd"/>
+              <g fill="none" stroke="#9d3341" stroke-width="3" stroke-linecap="round">
+                <path d="M90 185h20M127 190h16M167 185h18M207 192h16"/>
+                <path d="M94 122h14M128 128h12M167 122h15M201 129h16"/>
+              </g>
+              <g fill="#d5aa54">
+                <circle cx="110" cy="91" r="4"/>
+                <circle cx="150" cy="92" r="3.5"/>
+                <circle cx="190" cy="91" r="4"/>
+                <path d="M233 113l3 8 8 3-8 3-3 8-3-8-8-3 8-3 3-8Z"/>
+              </g>
+              <g fill="#447284">
+                <circle cx="86" cy="91" r="3.5"/>
+                <circle cx="214" cy="141" r="3.5"/>
+                <circle cx="76" cy="181" r="4"/>
+              </g>
+              <path d="M40 138c-7-12-19-15-28-9 7 9 16 14 28 14M260 83c11-5 19-3 25 4-8 7-17 8-27 4" fill="none" stroke="#d5aa54" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <div class="cutout-word cutout-word--birthday" aria-hidden="true">
+            <span>B</span><span>I</span><span>R</span><span>T</span><span>H</span><span>D</span><span>A</span><span>Y</span>
+          </div>
+
+          <h1 class="cover__greeting" id="cover-title">
+            <span class="cover__greeting-main">生日快乐哟，最好最好的学姐</span>
+            <span class="cover__greeting-meta">
+              <span class="cover__kaomoji">˶&gt;ᴗo</span>
+              <span class="sr-only"> 12.21</span>
+            </span>
+          </h1>
+          <div class="date-collage" aria-hidden="true">
+            <span class="date-collage__tile">1</span>
+            <span class="date-collage__tile">2</span>
+            <span class="date-collage__dot"></span>
+            <span class="date-collage__tile">2</span>
+            <span class="date-collage__tile">1</span>
+          </div>
+        </div>
+
+      </article>
+    </section>
+
+    <section class="fold" id="memories" aria-label="照片拼贴页">
+      <article class="sheet cake-sheet">
+        <canvas class="snow-canvas" id="cake-snow-canvas" aria-hidden="true"></canvas>
+
+        <div class="cake-content">
+          <div class="cake-collage">
+            <div class="cake-candle" aria-hidden="true">
+              <span class="cake-candle__flame"></span>
+              <span class="cake-candle__stick"></span>
+            </div>
+
+            <div class="cake-tier cake-tier--one">
+              <figure class="cake-photo cake-photo--top" aria-label="照片位 1">
+                <div class="cake-photo__image">
+                  <picture>
+                    <source srcset="./photos/cake-top-01.webp" type="image/webp">
+                    <img src="./photos/cake-top-01.jpg" alt="蛋糕顶层照片" width="1279" height="1706" loading="lazy" decoding="async">
+                  </picture>
+                </div>
+              </figure>
+            </div>
+
+            <div class="cake-tier cake-tier--two">
+              <figure class="cake-photo" aria-label="照片位 2">
+                <div class="cake-photo__image">
+                  <picture>
+                    <source srcset="./photos/cake-middle-01.webp" type="image/webp">
+                    <img src="./photos/cake-middle-01.jpg" alt="第二层照片 1" width="1279" height="2275" loading="lazy" decoding="async">
+                  </picture>
+                </div>
+              </figure>
+              <figure class="cake-photo" aria-label="照片位 3">
+                <div class="cake-photo__image">
+                  <picture>
+                    <source srcset="./photos/cake-middle-02.webp" type="image/webp">
+                    <img src="./photos/cake-middle-02.jpg" alt="第二层照片 2" width="1279" height="1706" loading="lazy" decoding="async">
+                  </picture>
+                </div>
+              </figure>
+            </div>
+
+            <div class="cake-tier cake-tier--three">
+              <figure class="cake-photo" aria-label="照片位 4">
+                <div class="cake-photo__image">
+                  <picture>
+                    <source srcset="./photos/cake-bottom-01.webp" type="image/webp">
+                    <img src="./photos/cake-bottom-01.jpg" alt="合照照片 1" width="960" height="1282" loading="lazy" decoding="async">
+                  </picture>
+                </div>
+              </figure>
+              <figure class="cake-photo" aria-label="照片位 5">
+                <div class="cake-photo__image">
+                  <picture>
+                    <source srcset="./photos/cake-bottom-02.webp" type="image/webp">
+                    <img src="./photos/cake-bottom-02.jpg" alt="合照照片 2" width="960" height="1278" loading="lazy" decoding="async">
+                  </picture>
+                </div>
+              </figure>
+              <figure class="cake-photo" aria-label="照片位 6">
+                <div class="cake-photo__image">
+                  <picture>
+                    <source srcset="./photos/cake-bottom-03.webp" type="image/webp">
+                    <img src="./photos/cake-bottom-03.jpg" alt="合照照片 3" width="962" height="1284" loading="lazy" decoding="async">
+                  </picture>
+                </div>
+              </figure>
+            </div>
+
+            <svg class="cake-sticker cake-sticker--heart" viewBox="0 0 64 64" aria-hidden="true">
+              <path d="M11 31h42v22H11z" fill="currentColor"/>
+              <path d="M17 22h30v11H17z" fill="currentColor" opacity=".9"/>
+              <path d="M32 8v12" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+              <path d="M32 5c5 4 5 8 0 12-5-4-5-8 0-12Z" fill="#d5aa54"/>
+              <path d="M15 36h34v4H15z" fill="#fff8ed" opacity=".5"/>
+            </svg>
+            <svg class="cake-sticker cake-sticker--star" viewBox="0 0 64 64" aria-hidden="true">
+              <path d="M32 3l8.4 19.2L62 24.7l-16 14.7 4.3 21.6L32 49.9 13.7 61 18 39.4 2 24.7l21.6-2.5L32 3Z" fill="currentColor"/>
+            </svg>
+          </div>
+
+          <div class="cake-caption caption-slot" aria-label="照片配字位置">
+            <h2 class="caption-slot__text" id="memories-title">
+              <span>生日快乐呀学姐！</span>
+              <span>新的一岁希望你健康开心一切顺利 ＼(^▽^)／</span>
+              <span>这一年认识你感到很幸运很开心嘿嘿⌯&gt;ᴗ0⌯</span>
+            </h2>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="fold" id="finale" aria-labelledby="finale-title">
+      <article class="sheet finale-sheet">
+        <canvas class="snow-canvas" id="snow-canvas" aria-hidden="true"></canvas>
+
+        <div class="finale-content">
+          <div class="finale__collage">
+            <div class="cutout-word cutout-word--happy" aria-hidden="true">
+              <span>H</span><span>A</span><span>P</span><span>P</span><span>Y</span>
+            </div>
+
+            <svg class="finale__sticker finale__sticker--one" viewBox="0 0 64 64" aria-hidden="true">
+              <path d="M11 31h42v22H11z" fill="currentColor" stroke="#fff8ed" stroke-width="1.3"/>
+              <path d="M17 22h30v11H17z" fill="currentColor" stroke="#fff8ed" stroke-width="1.2"/>
+              <path d="M32 8v12" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+              <path d="M32 5c5 4 5 8 0 12-5-4-5-8 0-12Z" fill="#d5aa54"/>
+              <path d="M15 36h34v4H15z" fill="#fff8ed" opacity=".52"/>
+            </svg>
+            <svg class="finale__sticker finale__sticker--two" viewBox="0 0 64 64" aria-hidden="true">
+              <path d="M32 3l8.4 19.2L62 24.7l-16 14.7 4.3 21.6L32 49.9 13.7 61 18 39.4 2 24.7l21.6-2.5L32 3Z" fill="currentColor" stroke="#fff8ed" stroke-width="1.5" stroke-linejoin="round"/>
+            </svg>
+            <svg class="finale__sticker finale__sticker--three" viewBox="0 0 40 40" aria-hidden="true">
+              <path d="M20 2l5 13 13 5-13 5-5 13-5-13-13-5 13-5 5-13Z" fill="currentColor"/>
+            </svg>
+
+            <figure class="deer-card">
+              <picture>
+                <source srcset="./photos/deer-cutout.webp" type="image/webp">
+                <img src="./photos/deer-cutout.png" alt="坐着的小鹿简笔画" width="960" height="920" loading="lazy" decoding="async">
+              </picture>
+            </figure>
+
+            <div class="cutout-word cutout-word--birthday" aria-hidden="true">
+              <span>B</span><span>I</span><span>R</span><span>T</span><span>H</span><span>D</span><span>A</span><span>Y</span>
+            </div>
+            <h2 class="birthday-label" id="finale-title">生日快乐</h2>
+          </div>
+
+          <footer class="finale__footer">
+            <div class="date-collage" aria-label="12.21">
+              <span class="date-collage__tile" aria-hidden="true">1</span>
+              <span class="date-collage__tile" aria-hidden="true">2</span>
+              <span class="date-collage__dot" aria-hidden="true"></span>
+              <span class="date-collage__tile" aria-hidden="true">2</span>
+              <span class="date-collage__tile" aria-hidden="true">1</span>
+            </div>
+          </footer>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      document.documentElement.classList.add("js");
+
+      var album = document.getElementById("album");
+      var folds = Array.prototype.slice.call(document.querySelectorAll(".fold"));
+      var cakeCanvas = document.getElementById("cake-snow-canvas");
+      var finaleCanvas = document.getElementById("snow-canvas");
+      var canvas = cakeCanvas;
+      var reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+      var reducedMotion = reduceMotionQuery.matches;
+      var snowContext = canvas && canvas.getContext ? canvas.getContext("2d") : null;
+      var snowActive = false;
+      var snowFrame = 0;
+      var flakes = [];
+      var snowWidth = 0;
+      var snowHeight = 0;
+      var pixelRatio = 1;
+      var wheelLocked = false;
+      var resizeTimer = 0;
+      var scrollRaf = 0;
+
+      console.log(
+        "%c学姐，生日快乐。愿你新的一岁，所遇皆温柔，所行皆坦荡。",
+        "color:#f9f1e5;background:#ad3b49;padding:10px 16px;border-radius:5px;font:600 14px/1.7 'PingFang SC','Microsoft YaHei',sans-serif;"
+      );
+
+      function selectSnowCanvas(nextCanvas) {
+        if (!nextCanvas || nextCanvas === canvas) {
+          return;
+        }
+
+        stopSnow();
+        canvas = nextCanvas;
+        snowContext = canvas.getContext ? canvas.getContext("2d") : null;
+        snowWidth = 0;
+        snowHeight = 0;
+        flakes = [];
+      }
+
+      function isSnowPage(index) {
+        var fold = folds[index];
+        return Boolean(fold && (fold.id === "memories" || fold.id === "finale"));
+      }
+
+      function setActiveFold(index) {
+        folds.forEach(function (fold, foldIndex) {
+          fold.classList.toggle("is-active", foldIndex === index);
+        });
+
+        if (isSnowPage(index) && !reducedMotion && !document.hidden) {
+          selectSnowCanvas(folds[index].id === "memories" ? cakeCanvas : finaleCanvas);
+          snowActive = true;
+          startSnow();
+        } else {
+          snowActive = false;
+          stopSnow();
+        }
+      }
+
+      function getCurrentIndex() {
+        return Math.max(0, Math.min(folds.length - 1, Math.round(album.scrollLeft / window.innerWidth)));
+      }
+
+      function goToFold(index) {
+        var target = folds[Math.max(0, Math.min(folds.length - 1, index))];
+        if (!target) {
+          return;
+        }
+
+        target.scrollIntoView({
+          behavior: reducedMotion ? "auto" : "smooth",
+          block: "nearest",
+          inline: "center"
+        });
+      }
+
+      album.addEventListener("scroll", function () {
+        if (scrollRaf) {
+          return;
+        }
+
+        scrollRaf = window.requestAnimationFrame(function () {
+          setActiveFold(getCurrentIndex());
+          scrollRaf = 0;
+        });
+      }, { passive: true });
+
+      album.addEventListener("keydown", function (event) {
+        if (event.key === "ArrowRight" || event.key === "PageDown") {
+          event.preventDefault();
+          goToFold(getCurrentIndex() + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          goToFold(getCurrentIndex() - 1);
+        } else if (event.key === "Home") {
+          event.preventDefault();
+          goToFold(0);
+        } else if (event.key === "End") {
+          event.preventDefault();
+          goToFold(folds.length - 1);
+        }
+      });
+
+      album.addEventListener("wheel", function (event) {
+        if (Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.ctrlKey || Math.abs(event.deltaY) < 6) {
+          return;
+        }
+
+        event.preventDefault();
+        if (wheelLocked) {
+          return;
+        }
+
+        wheelLocked = true;
+        goToFold(getCurrentIndex() + (event.deltaY > 0 ? 1 : -1));
+        window.setTimeout(function () {
+          wheelLocked = false;
+        }, reducedMotion ? 80 : 520);
+      }, { passive: false });
+
+      if ("IntersectionObserver" in window) {
+        var foldObserver = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.58) {
+              setActiveFold(folds.indexOf(entry.target));
+            }
+          });
+        }, {
+          root: album,
+          threshold: [0.58, 0.76]
+        });
+
+        folds.forEach(function (fold) {
+          foldObserver.observe(fold);
+        });
+      } else {
+        folds.forEach(function (fold) {
+          fold.classList.add("is-active");
+        });
+      }
+
+      function createFlakes() {
+        var count = Math.max(10, Math.min(18, Math.round(snowWidth / 25)));
+        flakes = [];
+
+        for (var index = 0; index < count; index += 1) {
+          flakes.push({
+            x: Math.random() * snowWidth,
+            y: Math.random() * snowHeight,
+            radius: 1.55 + Math.random() * 1.35,
+            speed: 7 + Math.random() * 8,
+            drift: 0.25 + Math.random() * 0.6,
+            phase: Math.random() * Math.PI * 2,
+            opacity: 0.55 + Math.random() * 0.32
+          });
+        }
+      }
+
+      function resizeSnow() {
+        if (!canvas || !snowContext) {
+          return;
+        }
+
+        var bounds = canvas.getBoundingClientRect();
+        if (!bounds.width || !bounds.height) {
+          return;
+        }
+
+        pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        snowWidth = bounds.width;
+        snowHeight = bounds.height;
+        canvas.width = Math.round(snowWidth * pixelRatio);
+        canvas.height = Math.round(snowHeight * pixelRatio);
+        snowContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        createFlakes();
+      }
+
+      function drawSnow(time) {
+        if (!snowActive || document.hidden || reducedMotion || !snowContext) {
+          snowFrame = 0;
+          return;
+        }
+
+        var elapsed = Number.isFinite(time) ? time : 0;
+        snowContext.clearRect(0, 0, snowWidth, snowHeight);
+        snowContext.fillStyle = "rgba(255, 250, 240, 0.95)";
+
+        flakes.forEach(function (flake) {
+          var seconds = elapsed / 1000;
+          var y = (flake.y + seconds * flake.speed) % (snowHeight + 16) - 8;
+          var x = flake.x + Math.sin(seconds * flake.drift + flake.phase) * 7;
+
+          snowContext.globalAlpha = flake.opacity;
+          snowContext.beginPath();
+          snowContext.arc(x, y, flake.radius, 0, Math.PI * 2);
+          snowContext.fill();
+        });
+
+        snowContext.globalAlpha = 1;
+        snowFrame = window.requestAnimationFrame(drawSnow);
+      }
+
+      function startSnow() {
+        if (!canvas || !snowContext || reducedMotion || document.hidden || !snowActive || snowFrame) {
+          return;
+        }
+
+        if (!snowWidth || !snowHeight) {
+          resizeSnow();
+        }
+
+        drawSnow(performance.now());
+      }
+
+      function stopSnow() {
+        if (snowFrame) {
+          window.cancelAnimationFrame(snowFrame);
+          snowFrame = 0;
+        }
+
+        if (snowContext) {
+          snowContext.clearRect(0, 0, snowWidth, snowHeight);
+        }
+      }
+
+      function updateReducedMotion() {
+        reducedMotion = reduceMotionQuery.matches;
+        if (reducedMotion) {
+          snowActive = false;
+          stopSnow();
+        } else {
+          setActiveFold(getCurrentIndex());
+        }
+      }
+
+      if (typeof reduceMotionQuery.addEventListener === "function") {
+        reduceMotionQuery.addEventListener("change", updateReducedMotion);
+      } else if (typeof reduceMotionQuery.addListener === "function") {
+        reduceMotionQuery.addListener(updateReducedMotion);
+      }
+
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) {
+          stopSnow();
+        } else if (snowActive) {
+          startSnow();
+        }
+      });
+
+      window.addEventListener("resize", function () {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(function () {
+          resizeSnow();
+          setActiveFold(getCurrentIndex());
+          if (snowActive) {
+            startSnow();
+          }
+        }, 140);
+      }, { passive: true });
+
+      resizeSnow();
+      setActiveFold(getCurrentIndex());
+
+      if (window.location.hash) {
+        var hashTarget = document.querySelector(window.location.hash);
+        if (hashTarget && hashTarget.classList.contains("fold")) {
+          window.requestAnimationFrame(function () {
+            album.scrollLeft = hashTarget.offsetLeft;
+            setActiveFold(folds.indexOf(hashTarget));
+          });
+        }
+      }
+    }());
+  </script>
+</body>
+</html>
